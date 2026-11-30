@@ -1,13 +1,13 @@
 :root {
-  --bg: #f3f5f1;
-  --surface: #fffdf9;
-  --text: #1c1917;
-  --muted: #57534e;
-  --accent: #059669;
-  --border: #e7e5e4;
-  --font-heading: 'Newsreader', Georgia, serif;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #ea580c;
+  --border: #e2e8f0;
+  --font-heading: 'Inter', sans-serif;
   --font-body: 'Inter', sans-serif;
-  --font-code: 'JetBrains Mono', monospace;
-  --font-size-base: 17px;
-  --line-height-base: 1.82;
+  --font-code: 'IBM Plex Mono', monospace;
+  --font-size-base: 15px;
+  --line-height-base: 1.65;
 }
