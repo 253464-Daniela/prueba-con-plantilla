@@ -1,0 +1,480 @@
+---
+import '../styles/theme.css';
+
+export interface Props {
+  title: string;
+  seoTitle?: string;
+  seoDesc?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+}
+
+const { title, seoTitle, seoDesc, canonicalUrl, ogImage } = Astro.props;
+const resolvedTitle = seoTitle || title;
+const resolvedDesc = seoDesc || '';
+const resolvedCanonical =
+  canonicalUrl || (Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : '');
+
+const metricsUrl = (
+  import.meta.env.PUBLIC_METRICS_URL ||
+  process.env.PUBLIC_METRICS_URL ||
+  ''
+).replace(/\/+$/, '');
+const siteSlug =
+  import.meta.env.PUBLIC_SITE_SLUG || process.env.PUBLIC_SITE_SLUG || '';
+const beaconKey =
+  import.meta.env.PUBLIC_BEACON_KEY || process.env.PUBLIC_BEACON_KEY || '';
+const ga4Id =
+  import.meta.env.PUBLIC_GA4_ID || process.env.PUBLIC_GA4_ID || '';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{resolvedTitle}</title>
+    {resolvedDesc && <meta name="description" content={resolvedDesc} />}
+    {resolvedCanonical && <link rel="canonical" href={resolvedCanonical} />}
+    <meta property="og:title" content={resolvedTitle} />
+    {resolvedDesc && <meta property="og:description" content={resolvedDesc} />}
+    <meta property="og:type" content="website" />
+    {resolvedCanonical && <meta property="og:url" content={resolvedCanonical} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    {
+      metricsUrl && siteSlug && (
+        <script
+          defer
+          src={`${metricsUrl}/v1/beacon.js`}
+          data-site={siteSlug}
+          data-key={beaconKey || undefined}
+        />
+      )
+    }
+    {
+      ga4Id && (
+        <>
+          <script
+            async
+            src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
+          />
+          <script is:inline define:vars={{ ga4Id }}>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              window.dataLayer.push(arguments);
+            }
+            gtag('js', new Date());
+            gtag('config', ga4Id);
+          </script>
+        </>
+      )
+    }
+    <style is:global>
+      html {
+        scroll-behavior: smooth;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: var(--font-size-base);
+        background: var(--bg);
+        color: var(--text);
+        line-height: var(--line-height-base);
+      }
+      h1, h2, h3, h4 {
+        font-family: var(--font-heading);
+      }
+      code, pre {
+        font-family: var(--font-code);
+      }
+      .shell {
+        max-width: 860px;
+        margin: 40px auto;
+        padding: 40px 28px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+      }
+      .hero {
+        border-bottom: 2px solid var(--accent);
+        padding-bottom: 24px;
+        margin-bottom: 28px;
+      }
+      a {
+        color: var(--accent);
+      }
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: 2.1rem;
+        line-height: 1.2;
+      }
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .code-block {
+        margin: 18px 0;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #0f172a;
+        border: 1px solid #334155;
+      }
+      .code-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 14px;
+        background: #1e293b;
+        border-bottom: 1px solid #334155;
+        gap: 10px;
+      }
+      .code-header-left,
+      .code-header-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .code-dots {
+        display: inline-flex;
+        gap: 5px;
+      }
+      .code-dots i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #475569;
+        display: inline-block;
+      }
+      .code-filename {
+        font-family: var(--font-code);
+        font-size: 0.82rem;
+        color: #e2e8f0;
+      }
+      .code-lang-badge {
+        font-family: var(--font-code);
+        font-size: 0.72rem;
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: #0f172a;
+        color: #94a3b8;
+        border: 1px solid #334155;
+      }
+      .code-copy-btn {
+        font-size: 0.75rem;
+        padding: 3px 9px;
+        border-radius: 5px;
+        border: 1px solid #475569;
+        background: transparent;
+        color: #e2e8f0;
+        cursor: pointer;
+      }
+      .code-copy-btn:hover {
+        background: #334155;
+      }
+      pre,
+      .code-pre {
+        margin: 0;
+        background: #0f172a;
+        color: #f8fafc;
+        padding: 14px 16px;
+        overflow-x: auto;
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+      .code-line {
+        display: flex;
+        gap: 14px;
+      }
+      .code-ln {
+        color: #64748b;
+        user-select: none;
+        min-width: 18px;
+        text-align: right;
+      }
+      .code-caption {
+        margin: 0;
+        padding: 6px 14px 10px;
+        font-size: 0.82rem;
+        color: #94a3b8;
+      }
+      blockquote {
+        border-left: 4px solid var(--accent);
+        margin: 14px 0;
+        padding: 10px 16px;
+        background: #f1f5f9;
+        color: var(--muted);
+        border-radius: 0 8px 8px 0;
+      }
+      blockquote p,
+      .callout p {
+        margin: 0;
+      }
+      .callout {
+        border-left: 4px solid var(--accent);
+        background: #eff6ff;
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin: 14px 0;
+      }
+      .callout-warning {
+        border-left-color: #d97706;
+        background: #fffbeb;
+      }
+      .callout-danger {
+        border-left-color: #dc2626;
+        background: #fef2f2;
+      }
+      .callout-tip {
+        border-left-color: #16a34a;
+        background: #f0fdf4;
+      }
+      .callout-title {
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      figure {
+        margin: 20px 0;
+        text-align: center;
+      }
+      figure img {
+        max-width: 100%;
+        border-radius: 8px;
+      }
+      figcaption {
+        font-size: 0.9rem;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--border);
+        margin: 28px 0;
+      }
+      .toc-box {
+        margin: 0 0 26px;
+        padding: 16px 20px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--bg) 60%, var(--surface));
+      }
+      .toc-title {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .toc-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .toc-list li.toc-sub {
+        padding-left: 16px;
+        font-size: 0.92rem;
+      }
+      .toc-list a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .toc-list a:hover {
+        text-decoration: underline;
+      }
+      .lp-hero {
+        margin: 24px 0;
+        padding: 36px 24px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--bg) 65%, var(--surface));
+        text-align: center;
+      }
+      .lp-hero h2 {
+        margin: 0 0 10px;
+        font-size: 1.75rem;
+      }
+      .lp-hero p {
+        margin: 0 auto 20px;
+        max-width: 580px;
+        color: var(--muted);
+      }
+      .lp-hero-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .lp-btn {
+        display: inline-block;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 0.95rem;
+      }
+      .lp-btn-primary {
+        background: var(--accent);
+        color: #ffffff !important;
+      }
+      .lp-btn-secondary {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text) !important;
+      }
+      .lp-section {
+        margin: 28px 0;
+      }
+      .lp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 14px;
+      }
+      .lp-card,
+      .lp-stat-card {
+        padding: 18px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--bg) 50%, var(--surface));
+      }
+      .lp-card-badge {
+        font-size: 1.4rem;
+        margin-bottom: 8px;
+      }
+      .lp-card p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .lp-stat-card {
+        text-align: center;
+      }
+      .lp-stat-val {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .lp-stat-label {
+        font-size: 0.88rem;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .lp-cta {
+        margin: 26px 0;
+        padding: 24px 26px;
+        border-radius: 14px;
+        background: var(--accent);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .lp-cta strong {
+        font-size: 1.2rem;
+        display: block;
+      }
+      .lp-cta p {
+        margin: 4px 0 0;
+        opacity: 0.92;
+      }
+      .lp-cta-btn {
+        background: #ffffff;
+        color: var(--accent) !important;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .lp-faq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .lp-faq-item {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        background: color-mix(in srgb, var(--bg) 40%, var(--surface));
+      }
+      .lp-faq-item summary {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .lp-faq-item p {
+        margin: 8px 0 0;
+        color: var(--muted);
+      }
+      .lp-contact {
+        margin: 28px 0;
+        padding: 24px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+      }
+      .lp-contact h2 {
+        margin: 0 0 6px;
+      }
+      .lp-contact-desc {
+        margin: 0 0 10px;
+        color: var(--muted);
+      }
+      .lp-contact-email {
+        margin: 0 0 14px;
+        font-size: 0.92rem;
+      }
+      .lp-contact-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .lp-contact-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 10px;
+      }
+      .lp-contact-form input,
+      .lp-contact-form textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+      }
+      .lp-contact-form button {
+        border: none;
+        cursor: pointer;
+        align-self: flex-start;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <slot />
+    </div>
+    <script is:inline>
+      document.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.code-copy-btn') : null;
+        if (!btn) return;
+        var code = btn.getAttribute('data-code') || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(function () {
+            var old = btn.textContent;
+            btn.textContent = 'Copiado';
+            setTimeout(function () { btn.textContent = old || 'Copiar'; }, 1500);
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

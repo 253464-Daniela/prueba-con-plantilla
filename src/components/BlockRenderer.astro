@@ -1,0 +1,291 @@
+---
+export interface ImageSlot {
+  id?: string;
+  url: string;
+  alt?: string;
+  caption?: string;
+  width?: number | string;
+  anchor?: string;
+}
+
+export interface LandingBlockItem {
+  title: string;
+  description: string;
+  badge?: string;
+}
+
+export interface CmsBlock {
+  id: string;
+  type:
+    | 'paragraph'
+    | 'h2'
+    | 'h3'
+    | 'code'
+    | 'callout'
+    | 'list'
+    | 'quote'
+    | 'image'
+    | 'divider'
+    | 'hero'
+    | 'features'
+    | 'stats'
+    | 'cta'
+    | 'faq'
+    | 'contact';
+  text?: string;
+  ordered?: boolean;
+  items?: string[];
+  language?: string;
+  filename?: string;
+  code?: string;
+  caption?: string;
+  variant?: 'info' | 'tip' | 'warning' | 'danger';
+  title?: string;
+  cite?: string;
+  images?: ImageSlot[];
+  url?: string;
+  alt?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  secondaryLabel?: string;
+  secondaryUrl?: string;
+  landingItems?: LandingBlockItem[];
+}
+
+export interface Props {
+  blocks: CmsBlock[];
+}
+
+const { blocks } = Astro.props;
+
+function slugifyHeading(text?: string, fallbackId?: string): string {
+  const base = (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return base || fallbackId || 'section';
+}
+
+function safeUrl(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (/^(https?:|\/|\.\/|\.\.\/|#|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
+function parseListItems(block: CmsBlock): string[] {
+  if (Array.isArray(block.items) && block.items.length > 0) {
+    return block.items;
+  }
+  return (block.text || '')
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean);
+}
+---
+
+<div class="cms-blocks">
+  {
+    blocks.map((block) => {
+      if (block.type === 'paragraph') {
+        return <p>{block.text || ''}</p>;
+      }
+      if (block.type === 'h2') {
+        return <h2 id={slugifyHeading(block.text, block.id)}>{block.text || ''}</h2>;
+      }
+      if (block.type === 'h3') {
+        return <h3 id={slugifyHeading(block.text, block.id)}>{block.text || ''}</h3>;
+      }
+      if (block.type === 'code') {
+        const lang = (block.language || 'plaintext').toUpperCase();
+        const codeLines = (block.code || '').split('\n');
+        return (
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-header-left">
+                <span class="code-dots" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                </span>
+                <span class="code-filename">{block.filename || 'snippet'}</span>
+              </div>
+              <div class="code-header-right">
+                <span class="code-lang-badge">{lang}</span>
+                <button type="button" class="code-copy-btn" data-code={block.code || ''}>
+                  Copiar
+                </button>
+              </div>
+            </div>
+            <pre class="code-pre"><code class={`language-${block.language || 'plaintext'}`}>{codeLines.map((line, idx) => (
+              <span class="code-line"><span class="code-ln">{idx + 1}</span><span>{line || ' '}</span></span>
+            ))}</code></pre>
+            {block.caption && <p class="code-caption">{block.caption}</p>}
+          </div>
+        );
+      }
+      if (block.type === 'callout') {
+        const variant = block.variant || 'info';
+        return (
+          <aside class={`callout callout-${variant}`}>
+            {block.title && <div class="callout-title">{block.title}</div>}
+            <p>{block.text || ''}</p>
+          </aside>
+        );
+      }
+      if (block.type === 'list') {
+        const items = parseListItems(block);
+        return block.ordered ? (
+          <ol>
+            {items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ol>
+        ) : (
+          <ul>
+            {items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        );
+      }
+      if (block.type === 'quote') {
+        return (
+          <blockquote>
+            <p>{block.text || ''}</p>
+            {block.cite && <footer>— {block.cite}</footer>}
+          </blockquote>
+        );
+      }
+      if (block.type === 'image') {
+        const slots =
+          Array.isArray(block.images) && block.images.length > 0
+            ? block.images
+            : block.url
+              ? [{ url: block.url, alt: block.alt || '', caption: block.caption || '' }]
+              : [];
+        return slots.map((img) => {
+          const url = safeUrl(img.url);
+          if (!url) return null;
+          return (
+            <figure>
+              <img src={url} alt={img.alt || ''} />
+              {img.caption && <figcaption>{img.caption}</figcaption>}
+            </figure>
+          );
+        });
+      }
+      if (block.type === 'divider') {
+        return <hr />;
+      }
+      if (block.type === 'hero') {
+        const primaryUrl = safeUrl(block.ctaUrl) || '#';
+        const secUrl = safeUrl(block.secondaryUrl) || '#';
+        return (
+          <section id="hero" class="lp-hero">
+            <h2>{block.title || ''}</h2>
+            {block.text && <p>{block.text}</p>}
+            <div class="lp-hero-actions">
+              {block.ctaLabel && (
+                <a class="lp-btn lp-btn-primary" href={primaryUrl}>{block.ctaLabel}</a>
+              )}
+              {block.secondaryLabel && (
+                <a class="lp-btn lp-btn-secondary" href={secUrl}>{block.secondaryLabel}</a>
+              )}
+            </div>
+          </section>
+        );
+      }
+      if (block.type === 'features') {
+        return (
+          <section id="features" class="lp-section">
+            {block.title && <h2>{block.title}</h2>}
+            <div class="lp-grid">
+              {(block.landingItems || []).map((item) => (
+                <div class="lp-card">
+                  {item.badge && <div class="lp-card-badge">{item.badge}</div>}
+                  <strong>{item.title}</strong>
+                  <p>{item.description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      }
+      if (block.type === 'stats') {
+        return (
+          <section id="estadisticas" class="lp-section">
+            {block.title && <h2>{block.title}</h2>}
+            <div class="lp-grid lp-stats-grid">
+              {(block.landingItems || []).map((item) => (
+                <div class="lp-stat-card">
+                  <div class="lp-stat-val">{item.title}</div>
+                  <div class="lp-stat-label">{item.description}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      }
+      if (block.type === 'cta') {
+        const ctaUrl = safeUrl(block.ctaUrl) || '#';
+        return (
+          <section id="cta" class="lp-cta">
+            <div>
+              <strong>{block.title || ''}</strong>
+              {block.text && <p>{block.text}</p>}
+            </div>
+            {block.ctaLabel && (
+              <a class="lp-cta-btn" href={ctaUrl}>{block.ctaLabel}</a>
+            )}
+          </section>
+        );
+      }
+      if (block.type === 'faq') {
+        return (
+          <section id="faq" class="lp-section">
+            {block.title && <h2>{block.title}</h2>}
+            <div class="lp-faq-list">
+              {(block.landingItems || []).map((item) => (
+                <details class="lp-faq-item">
+                  <summary>{item.title}</summary>
+                  <p>{item.description}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        );
+      }
+      if (block.type === 'contact') {
+        const actionUrl = safeUrl(block.ctaUrl);
+        const email = (block.cite || '').trim();
+        const formAction = actionUrl || (email ? `mailto:${email}` : '#contacto');
+        const formMethod = actionUrl ? 'POST' : 'GET';
+        return (
+          <section id="contacto" class="lp-contact">
+            <h2>{block.title || 'Contáctanos'}</h2>
+            {block.text && <p class="lp-contact-desc">{block.text}</p>}
+            {email && (
+              <p class="lp-contact-email">
+                Correo directo: <a href={`mailto:${email}`}>{email}</a>
+              </p>
+            )}
+            <form class="lp-contact-form" action={formAction} method={formMethod}>
+              <div class="lp-contact-row">
+                <input type="text" name="name" required placeholder="Tu nombre" />
+                <input type="email" name="email" required placeholder="Tu correo electrónico" />
+              </div>
+              <textarea name="message" rows="4" required placeholder="Escribe tu mensaje..."></textarea>
+              <button type="submit" class="lp-btn lp-btn-primary">
+                {block.ctaLabel || 'Enviar mensaje'}
+              </button>
+            </form>
+          </section>
+        );
+      }
+      return null;
+    })
+  }
+</div>
